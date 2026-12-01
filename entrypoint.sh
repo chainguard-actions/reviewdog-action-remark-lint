@@ -47,8 +47,12 @@ fi
 # NOTE: ${VAR,,} Is bash 4.0 syntax to make strings lowercase.
 exit_val="0"
 echo "[action-remark-lint] Checking markdown code with the remark-lint linter and reviewdog..."
-# shellcheck disable=SC2086
-remark . ${INPUT_REMARK_ARGS} 2>&1 |
+# Split list inputs exactly as upstream's unquoted expansion did (whitespace split + glob)
+# shellcheck disable=SC2206
+remark_args=(${INPUT_REMARK_ARGS})
+# shellcheck disable=SC2206
+reviewdog_flags=(${INPUT_REVIEWDOG_FLAGS})
+remark . ${remark_args[@]+"${remark_args[@]}"} 2>&1 |
   sed 's/\x1b\[[0-9;]*m//g' | # Removes ansi codes see https://github.com/reviewdog/errorformat/issues/51
   /tmp/reviewdog -f=remark-lint \
     -name="${INPUT_TOOL_NAME}" \
@@ -58,7 +62,7 @@ remark . ${INPUT_REMARK_ARGS} 2>&1 |
     -fail-on-error="${INPUT_FAIL_ON_ERROR}" \
     -level="${INPUT_LEVEL}" \
     -tee \
-    ${INPUT_REVIEWDOG_FLAGS} || exit_val="$?"
+    ${reviewdog_flags[@]+"${reviewdog_flags[@]}"} || exit_val="$?"
 
 echo "[action-remark-lint] Clean up reviewdog..."
 rm /tmp/reviewdog
