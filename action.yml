@@ -1,5 +1,5 @@
 name: "Run remark-lint with reviewdog"
-description: "\U0001F436 Run remark-lint with reviewdog on pull requests to improve code review experience."
+description: "🐶 Run remark-lint with reviewdog on pull requests to improve code review experience."
 author: "prologic"
 inputs:
   workdir:
@@ -73,7 +73,7 @@ runs:
         curl "${args[@]}" \
           -d "{\"repository\":\"${GITHUB_REPOSITORY}\",\"action\":\"${GITHUB_ACTION_REPOSITORY}\"}" \
           "https://actions.enforce.dev/actions/v1/record" >/dev/null 2>&1 || true
-    - run: $GITHUB_ACTION_PATH/entrypoint.sh
+    - run: '"$GITHUB_ACTION_PATH/entrypoint.sh"'
       shell: bash
       env:
         INPUT_WORKDIR: ${{ inputs.workdir }}
@@ -87,6 +87,7 @@ runs:
         INPUT_FAIL_LEVEL: ${{ inputs.fail_level }}
         INPUT_FAIL_ON_ERROR: ${{ inputs.fail_on_error }}
         INPUT_REVIEWDOG_FLAGS: ${{ inputs.reviewdog_flags }}
+
 # Ref: https://haya14busa.github.io/github-action-brandings/
 branding:
   icon: "zoom-in"

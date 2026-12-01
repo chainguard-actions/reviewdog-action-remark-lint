@@ -12,6 +12,10 @@ export REVIEWDOG_VERSION=v0.21.2
 echo "[action-remark-lint] Installing reviewdog..."
 INSTALL_SCRIPT="$(mktemp)"
 wget -O "${INSTALL_SCRIPT}" -q https://raw.githubusercontent.com/reviewdog/reviewdog/fd59714416d6d9a1c0692d872e38e7f8448df4fc/install.sh
+if [[ ! -s "${INSTALL_SCRIPT}" ]]; then
+  echo "[action-remark-lint] Failed to download reviewdog installer" >&2
+  exit 1
+fi
 sh "${INSTALL_SCRIPT}" -b /tmp "${REVIEWDOG_VERSION}"
 rm -f "${INSTALL_SCRIPT}"
 
@@ -38,24 +42,15 @@ if ! compgen -G .remarkrc* > /dev/null; then
   INPUT_REMARK_ARGS=${INPUT_REMARK_ARGS:=--use=remark-preset-lint-recommended}
 fi
 
-# Tokenize INPUT_REMARK_ARGS into an array (quote-aware splitting via xargs)
-remark_args=()
-if [ -n "${INPUT_REMARK_ARGS}" ]; then
-  while IFS= read -r -d '' t; do remark_args+=("$t"); done \
-    < <(printf '%s' "${INPUT_REMARK_ARGS}" | xargs printf '%s\0')
-fi
-
-# Tokenize INPUT_REVIEWDOG_FLAGS into an array (quote-aware splitting via xargs)
-reviewdog_flags=()
-if [ -n "${INPUT_REVIEWDOG_FLAGS}" ]; then
-  while IFS= read -r -d '' t; do reviewdog_flags+=("$t"); done \
-    < <(printf '%s' "${INPUT_REVIEWDOG_FLAGS}" | xargs printf '%s\0')
-fi
-
 # NOTE: ${VAR,,} Is bash 4.0 syntax to make strings lowercase.
 exit_val="0"
 echo "[action-remark-lint] Checking markdown code with the remark-lint linter and reviewdog..."
-remark . "${remark_args[@]}" 2>&1 |
+# Split list inputs exactly as upstream's unquoted expansion did (whitespace split + glob).
+# shellcheck disable=SC2086,SC2206
+remark_args=(${INPUT_REMARK_ARGS})
+# shellcheck disable=SC2086,SC2206
+reviewdog_flags=(${INPUT_REVIEWDOG_FLAGS})
+remark . ${remark_args[@]+"${remark_args[@]}"} 2>&1 |
   sed 's/\x1b\[[0-9;]*m//g' | # Removes ansi codes see https://github.com/reviewdog/errorformat/issues/51
   /tmp/reviewdog -f=remark-lint \
     -name="${INPUT_TOOL_NAME}" \
@@ -65,7 +60,7 @@ remark . "${remark_args[@]}" 2>&1 |
     -fail-on-error="${INPUT_FAIL_ON_ERROR}" \
     -level="${INPUT_LEVEL}" \
     -tee \
-    "${reviewdog_flags[@]}" || exit_val="$?"
+    ${reviewdog_flags[@]+"${reviewdog_flags[@]}"} || exit_val="$?"
 
 echo "[action-remark-lint] Clean up reviewdog..."
 rm /tmp/reviewdog
